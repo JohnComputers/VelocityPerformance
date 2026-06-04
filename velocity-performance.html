@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VELOCITY PERFORMANCE — Cinematic Automotive Experience</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Anton&family=Syne:wght@600;700;800&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* ============ TOKENS ============ */
+:root{
+  --black:#050505; --charcoal:#111111; --silver:#C7C7C7; --white:#FFFFFF;
+  --orange:#FF5A00; --orange-soft:#ff7a30;
+  --ease:cubic-bezier(.16,1,.3,1);
+  --display:'Anton',sans-serif; --heavy:'Archivo Black',sans-serif;
+  --sans:'Syne',sans-serif; --mono:'Space Mono',monospace;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+html,body{background:var(--black);color:var(--white);font-family:var(--sans);overflow-x:hidden}
+body{cursor:none}
+a{color:inherit;text-decoration:none}
+::selection{background:var(--orange);color:#000}
+img{max-width:100%}
+.noise{position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:.05;mix-blend-mode:overlay}
+.grain{position:fixed;inset:-200%;z-index:9997;pointer-events:none;opacity:.04;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  animation:grain 8s steps(8) infinite}
+@keyframes grain{0%{transform:translate(0,0)}10%{transform:translate(-5%,-5%)}20%{transform:translate(-10%,5%)}30%{transform:translate(5%,-10%)}40%{transform:translate(-5%,15%)}50%{transform:translate(-10%,5%)}60%{transform:translate(15%,0)}70%{transform:translate(0,10%)}80%{transform:translate(-15%,0)}90%{transform:translate(10%,5%)}100%{transform:translate(5%,0)}}
+
+/* ============ PRELOADER ============ */
+#preloader{position:fixed;inset:0;z-index:10000;background:var(--black);display:flex;align-items:center;justify-content:center;flex-direction:column}
+#preloader .pl-num{font-family:var(--display);font-size:clamp(80px,18vw,260px);line-height:.8;color:var(--white);letter-spacing:-.02em}
+#preloader .pl-label{font-family:var(--mono);font-size:11px;letter-spacing:.5em;color:var(--orange);margin-top:1.5rem;text-transform:uppercase}
+.pl-bar{position:absolute;bottom:0;left:0;height:3px;background:var(--orange);width:0%}
+
+/* ============ CURSOR ============ */
+.cursor-dot,.cursor-ring{position:fixed;top:0;left:0;z-index:9999;pointer-events:none;border-radius:50%;transform:translate(-50%,-50%)}
+.cursor-dot{width:6px;height:6px;background:var(--orange)}
+.cursor-ring{width:46px;height:46px;border:1px solid rgba(199,199,199,.4);transition:width .3s var(--ease),height .3s var(--ease),border-color .3s var(--ease),background .3s}
+.cursor-ring.hov{width:80px;height:80px;border-color:var(--orange);background:rgba(255,90,0,.08)}
+.cursor-vel{position:fixed;z-index:9999;pointer-events:none;font-family:var(--mono);font-size:9px;color:var(--orange);transform:translate(-50%,-50%);letter-spacing:.1em;opacity:0}
+
+/* ============ HUD ============ */
+.hud{position:fixed;z-index:9000;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--silver);text-transform:uppercase;mix-blend-mode:difference}
+.hud-tl{top:28px;left:32px}
+.hud-tr{top:28px;right:32px;text-align:right}
+.hud-bl{bottom:28px;left:32px}
+.hud-br{bottom:28px;right:32px;text-align:right}
+.hud .acc{color:var(--orange)}
+.progress-rail{position:fixed;top:0;left:0;height:2px;width:100%;z-index:9100;background:rgba(255,255,255,.06)}
+.progress-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--orange),var(--orange-soft));box-shadow:0 0 12px var(--orange)}
+
+/* ============ GLOBAL CANVAS ============ */
+#particles{position:fixed;inset:0;z-index:1;pointer-events:none}
+
+/* ============ STRUCTURE ============ */
+.scene{position:relative;width:100%}
+.pin-wrap{position:relative;width:100%;height:100vh;overflow:hidden}
+.layer{position:absolute;inset:0;will-change:transform}
+.center{display:flex;align-items:center;justify-content:center;text-align:center}
+
+/* ============ HERO ============ */
+#hero{height:300vh;position:relative}
+.hero-stage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.speedlines{position:absolute;inset:0;overflow:hidden}
+.speedline{position:absolute;height:1px;left:-30%;width:60%;background:linear-gradient(90deg,transparent,var(--orange),transparent);opacity:0}
+.beam{position:absolute;border-radius:50%;filter:blur(70px);opacity:.45}
+.beam.b1{width:55vw;height:55vw;background:radial-gradient(circle,rgba(255,90,0,.5),transparent 70%);top:-15%;left:-10%}
+.beam.b2{width:40vw;height:40vw;background:radial-gradient(circle,rgba(120,140,255,.35),transparent 70%);bottom:-10%;right:-5%}
+.flare{position:absolute;top:50%;left:50%;width:140vw;height:2px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.7),transparent);transform:translate(-50%,-50%) rotate(0);opacity:0}
+.hero-title{position:relative;z-index:5;text-align:center;line-height:.82;mix-blend-mode:exclusion}
+.hero-line{display:block;font-family:var(--display);font-size:clamp(60px,15.5vw,300px);letter-spacing:-.02em}
+.hero-line .ch{display:inline-block;will-change:transform,opacity;transform:translateY(120%)}
+.hero-sub{font-family:var(--mono);letter-spacing:.6em;font-size:clamp(9px,1.1vw,13px);color:var(--orange);margin-top:2.2rem;text-transform:uppercase;opacity:0}
+.scroll-cue{position:absolute;bottom:42px;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:10px;letter-spacing:.4em;color:var(--silver);text-transform:uppercase;z-index:6}
+.scroll-cue::after{content:"";display:block;width:1px;height:36px;background:linear-gradient(var(--orange),transparent);margin:12px auto 0;animation:cue 1.8s var(--ease) infinite}
+@keyframes cue{0%{transform:scaleY(0);transform-origin:top}50%{transform:scaleY(1);transform-origin:top}51%{transform:scaleY(1);transform-origin:bottom}100%{transform:scaleY(0);transform-origin:bottom}}
+
+/* ============ MARQUEE ============ */
+.marquee{overflow:hidden;white-space:nowrap;border-top:1px solid rgba(199,199,199,.12);border-bottom:1px solid rgba(199,199,199,.12);padding:1.4rem 0;background:var(--charcoal)}
+.marquee-inner{display:inline-block;font-family:var(--heavy);font-size:clamp(28px,5vw,72px);text-transform:uppercase;color:transparent;-webkit-text-stroke:1px var(--silver)}
+.marquee-inner span{padding:0 1.5rem}
+.marquee-inner span:nth-child(even){color:var(--orange);-webkit-text-stroke:0}
+
+/* ============ ENGINEERING ============ */
+#engineering{background:var(--charcoal);position:relative;padding:0}
+.blueprint-grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(120,160,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(120,160,255,.07) 1px,transparent 1px);
+  background-size:48px 48px;opacity:.7}
+.eng-stage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center}
+.blueprint-svg{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:min(90vw,1100px);opacity:.55}
+.blueprint-svg path,.blueprint-svg circle,.blueprint-svg line,.blueprint-svg rect{stroke:#6f9bff;fill:none;stroke-width:1}
+.eng-copy{position:relative;z-index:5;padding:0 8vw;max-width:760px}
+.eng-tag{font-family:var(--mono);font-size:11px;letter-spacing:.5em;color:var(--orange);text-transform:uppercase}
+.eng-big{font-family:var(--display);font-size:clamp(50px,11vw,180px);line-height:.85;margin:1rem 0;letter-spacing:-.02em}
+.eng-p{font-family:var(--sans);font-size:clamp(14px,1.4vw,19px);color:var(--silver);max-width:46ch;line-height:1.7}
+.dim-marker{position:absolute;font-family:var(--mono);font-size:10px;color:#6f9bff;letter-spacing:.2em}
+
+/* ============ MASK REVEAL ============ */
+#precision{background:var(--black);padding:18vh 0;position:relative;overflow:hidden}
+.mask-row{position:relative;text-align:center;margin:6vh 0}
+.mask-text{font-family:var(--heavy);font-size:clamp(48px,13vw,210px);line-height:.9;letter-spacing:-.03em;text-transform:uppercase;display:inline-block;position:relative}
+.mask-clip{position:relative;display:inline-block;overflow:hidden}
+.mask-clip .inner{display:inline-block;transform:translateY(100%);will-change:transform}
+.mask-bar{position:absolute;inset:0;background:var(--orange);transform-origin:left;z-index:2}
+.mask-outline{color:transparent;-webkit-text-stroke:1.5px var(--silver)}
+.mask-circle-wrap{position:relative;display:inline-block}
+
+/* ============ PERFORMANCE / SPEED ============ */
+#performance{height:260vh;position:relative;background:linear-gradient(180deg,var(--black),#0a0500,var(--black))}
+.perf-stage{position:sticky;top:0;height:100vh;overflow:hidden;display:flex;align-items:center;justify-content:center}
+.warp{position:absolute;inset:0;overflow:hidden}
+.warpline{position:absolute;top:50%;left:50%;height:2px;background:linear-gradient(90deg,transparent,var(--orange-soft),var(--white));transform-origin:left center;border-radius:2px}
+.perf-word{font-family:var(--display);font-size:clamp(60px,17vw,320px);letter-spacing:-.03em;line-height:.8;position:relative;z-index:5;will-change:transform;text-align:center}
+.perf-word .x{color:var(--orange)}
+.speed-readout{position:absolute;bottom:10vh;left:50%;transform:translateX(-50%);font-family:var(--mono);font-size:clamp(40px,9vw,120px);color:var(--white);letter-spacing:-.02em;z-index:6}
+.speed-readout small{font-size:.25em;color:var(--orange);letter-spacing:.4em;display:block;text-align:center}
+
+/* ============ TRACK / TELEMETRY ============ */
+#track{height:300vh;position:relative;background:var(--black)}
+.track-stage{position:sticky;top:0;height:100vh;overflow:hidden}
+.track-bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 120%,rgba(255,90,0,.18),transparent 60%)}
+.tunnel{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:0;height:0}
+.ring{position:absolute;top:50%;left:50%;border:1px solid rgba(255,90,0,.5);border-radius:50%;transform:translate(-50%,-50%)}
+.gauge{position:absolute;width:min(34vw,300px);height:min(34vw,300px)}
+.gauge.g-l{bottom:8vh;left:5vw}.gauge.g-r{top:10vh;right:5vw}
+.gauge svg{width:100%;height:100%;transform:rotate(-90deg)}
+.gauge .track-arc{fill:none;stroke:rgba(199,199,199,.12);stroke-width:6}
+.gauge .val-arc{fill:none;stroke:var(--orange);stroke-width:6;stroke-linecap:round}
+.gauge-label{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono)}
+.gauge-label .num{font-family:var(--display);font-size:clamp(32px,5vw,64px)}
+.gauge-label .cap{font-size:9px;letter-spacing:.4em;color:var(--orange);text-transform:uppercase;margin-top:.4rem}
+.track-title{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:5;text-align:center;mix-blend-mode:difference}
+.track-title h2{font-family:var(--display);font-size:clamp(50px,13vw,230px);line-height:.85;letter-spacing:-.02em}
+.telemetry{position:absolute;bottom:30px;left:32px;right:32px;display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--silver);z-index:6;flex-wrap:wrap;gap:.5rem}
+.telemetry .t-acc{color:var(--orange)}
+
+/* ============ STATS ============ */
+#stats{background:var(--charcoal);padding:18vh 8vw;position:relative;overflow:hidden}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1px;background:rgba(199,199,199,.1);border:1px solid rgba(199,199,199,.1)}
+.stat{background:var(--charcoal);padding:3.5rem 2rem;position:relative}
+.stat .num{font-family:var(--display);font-size:clamp(56px,8vw,120px);line-height:.85;letter-spacing:-.02em}
+.stat .num .u{font-size:.32em;color:var(--orange);margin-left:.2em}
+.stat .cap{font-family:var(--mono);font-size:11px;letter-spacing:.35em;color:var(--silver);text-transform:uppercase;margin-top:1.2rem}
+.stat::before{content:"";position:absolute;top:0;left:0;height:3px;width:0;background:var(--orange)}
+
+/* ============ CTA ============ */
+#cta{height:140vh;position:relative;background:var(--black);overflow:hidden}
+.cta-stage{position:sticky;top:0;height:100vh;display:flex;align-items:center;justify-content:center;flex-direction:column;overflow:hidden}
+#starfield{position:absolute;inset:0}
+.cta-rays{position:absolute;inset:0;background:conic-gradient(from 0deg at 50% 50%,transparent,rgba(255,90,0,.08),transparent,rgba(255,90,0,.08),transparent);animation:spin 24s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cta-head{font-family:var(--display);font-size:clamp(40px,9.5vw,170px);text-align:center;line-height:.9;letter-spacing:-.02em;position:relative;z-index:5;mix-blend-mode:exclusion;max-width:14ch}
+.cta-btn{margin-top:3rem;position:relative;z-index:5;font-family:var(--mono);font-size:13px;letter-spacing:.3em;text-transform:uppercase;padding:1.4rem 3.2rem;border:1px solid var(--orange);color:var(--white);overflow:hidden;background:transparent}
+.cta-btn span{position:relative;z-index:2}
+.cta-btn::before{content:"";position:absolute;inset:0;background:var(--orange);transform:scaleX(0);transform-origin:left;transition:transform .5s var(--ease);z-index:1}
+.cta-btn:hover::before{transform:scaleX(1)}
+.cta-btn:hover span{color:#000}
+footer{position:relative;z-index:5;padding:2rem;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.3em;color:var(--silver);background:var(--black)}
+
+@media(max-width:640px){
+  .hud-tl,.hud-tr{font-size:8px}
+  .gauge.g-l{bottom:4vh}.gauge.g-r{top:6vh}
+  body{cursor:auto}.cursor-dot,.cursor-ring,.cursor-vel{display:none}
+}
+</style>
+</head>
+<body>
+<!-- TEXTURE -->
+<div class="grain"></div>
+<svg class="noise"><filter id="nz"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2"/></filter><rect width="100%" height="100%" filter="url(#nz)"/></svg>
+
+<!-- PRELOADER -->
+<div id="preloader">
+  <div class="pl-num">0</div>
+  <div class="pl-label">Initializing Experience</div>
+  <div class="pl-bar"></div>
+</div>
+
+<!-- CURSOR -->
+<div class="cursor-ring"></div>
+<div class="cursor-dot"></div>
+<div class="cursor-vel">0</div>
+
+<!-- HUD -->
+<div class="progress-rail"><div class="progress-fill"></div></div>
+<div class="hud hud-tl">VELOCITY<span class="acc">°</span> PERFORMANCE</div>
+<div class="hud hud-tr">EST. <span class="acc">MMXXVI</span><br>NO LIMITS</div>
+<div class="hud hud-bl">SCROLL TO DRIVE</div>
+<div class="hud hud-br"><span class="acc">●</span> REC <span class="vel-hud">000</span> KM/H</div>
+
+<!-- GLOBAL PARTICLE CANVAS -->
+<canvas id="particles"></canvas>
+
+<!-- ===== HERO ===== -->
+<section id="hero" class="scene">
+  <div class="hero-stage">
+    <div class="layer beam b1"></div>
+    <div class="layer beam b2"></div>
+    <div class="speedlines layer"></div>
+    <div class="flare"></div>
+    <div class="hero-title">
+      <span class="hero-line" data-text="VELOCITY"></span>
+      <span class="hero-line" data-text="PERFORMANCE"></span>
+      <div class="hero-sub">Beyond Engineering · Into Motion</div>
+    </div>
+    <div class="scroll-cue">SCROLL</div>
+  </div>
+</section>
+
+<!-- MARQUEE -->
+<div class="marquee">
+  <div class="marquee-inner">
+    <span>PRECISION</span><span>VELOCITY</span><span>OBSESSION</span><span>ENGINEERED</span>
+    <span>PRECISION</span><span>VELOCITY</span><span>OBSESSION</span><span>ENGINEERED</span>
+  </div>
+</div>
+
+<!-- ===== ENGINEERING ===== -->
+<section id="engineering" class="scene" style="height:200vh">
+  <div class="eng-stage">
+    <div class="blueprint-grid layer"></div>
+    <svg class="blueprint-svg layer" viewBox="0 0 800 500" preserveAspectRatio="xMidYMid meet">
+      <circle cx="400" cy="250" r="180" class="bp"/>
+      <circle cx="400" cy="250" r="120" class="bp"/>
+      <circle cx="400" cy="250" r="60" class="bp"/>
+      <line x1="100" y1="250" x2="700" y2="250" class="bp"/>
+      <line x1="400" y1="40" x2="400" y2="460" class="bp"/>
+      <rect x="250" y="160" width="300" height="180" class="bp"/>
+      <path d="M180 250 Q400 80 620 250 Q400 420 180 250 Z" class="bp"/>
+      <line x1="220" y1="120" x2="580" y2="380" class="bp"/>
+      <line x1="580" y1="120" x2="220" y2="380" class="bp"/>
+      <circle cx="400" cy="250" r="6" style="fill:#6f9bff"/>
+    </svg>
+    <div class="dim-marker" style="top:24%;left:50%">⟷ 4992 MM</div>
+    <div class="dim-marker" style="bottom:22%;left:30%">↕ 1188 MM</div>
+    <div class="eng-copy">
+      <div class="eng-tag">SCENE 02 — ENGINEERING</div>
+      <div class="eng-big">ENGINEERED</div>
+      <p class="eng-p">Every curve calculated. Every gram justified. A chassis born in the wind tunnel and forged for a single purpose — to make the air work for you, not against you.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PRECISION MASK ===== -->
+<section id="precision" class="scene">
+  <div class="mask-row">
+    <div class="mask-text mask-clip" data-reveal="bar"><span class="inner">PRECISION</span><div class="mask-bar"></div></div>
+  </div>
+  <div class="mask-row">
+    <div class="mask-text mask-outline mask-clip" data-reveal="slide"><span class="inner">OBSESSION</span></div>
+  </div>
+  <div class="mask-row">
+    <div class="mask-text mask-clip" data-reveal="bar"><span class="inner">WITHOUT</span><div class="mask-bar"></div></div>
+  </div>
+  <div class="mask-row">
+    <div class="mask-text mask-outline mask-clip" data-reveal="slide"><span class="inner">COMPROMISE</span></div>
+  </div>
+</section>
+
+<!-- ===== PERFORMANCE / SPEED ===== -->
+<section id="performance" class="scene">
+  <div class="perf-stage">
+    <div class="warp layer"></div>
+    <div class="perf-word">PERF<span class="x">0</span>RMANCE</div>
+    <div class="speed-readout"><span class="sp-num">000</span><small>KM / H</small></div>
+  </div>
+</section>
+
+<!-- ===== TRACK / TELEMETRY ===== -->
+<section id="track" class="scene">
+  <div class="track-stage">
+    <div class="track-bg layer"></div>
+    <div class="tunnel"></div>
+    <div class="track-title"><h2>TRACK<br>EXPERIENCE</h2></div>
+    <div class="gauge g-l">
+      <svg viewBox="0 0 200 200"><circle class="track-arc" cx="100" cy="100" r="88"/><circle class="val-arc gauge-rpm" cx="100" cy="100" r="88"/></svg>
+      <div class="gauge-label"><div class="num gv-rpm">0</div><div class="cap">RPM ×1000</div></div>
+    </div>
+    <div class="gauge g-r">
+      <svg viewBox="0 0 200 200"><circle class="track-arc" cx="100" cy="100" r="88"/><circle class="val-arc gauge-g" cx="100" cy="100" r="88"/></svg>
+      <div class="gauge-label"><div class="num gv-g">0.0</div><div class="cap">LATERAL G</div></div>
+    </div>
+    <div class="telemetry">
+      <span>SECTOR <span class="t-acc">3 / 3</span></span>
+      <span>THROTTLE <span class="t-acc t-thr">000</span>%</span>
+      <span>GEAR <span class="t-acc t-gear">N</span></span>
+      <span>LAP <span class="t-acc">01:18.442</span></span>
+    </div>
+  </div>
+</section>
+
+<!-- ===== STATS ===== -->
+<section id="stats" class="scene">
+  <div style="font-family:var(--mono);font-size:11px;letter-spacing:.5em;color:var(--orange);text-transform:uppercase;margin-bottom:3rem">SCENE 05 — THE NUMBERS</div>
+  <div class="stats-grid">
+    <div class="stat"><div class="num"><span class="count" data-to="2.3" data-dec="1">0</span><span class="u">S</span></div><div class="cap">0 – 100 KM/H</div></div>
+    <div class="stat"><div class="num"><span class="count" data-to="412">0</span><span class="u">KM/H</span></div><div class="cap">Top Speed</div></div>
+    <div class="stat"><div class="num"><span class="count" data-to="1180">0</span><span class="u">HP</span></div><div class="cap">Power Output</div></div>
+    <div class="stat"><div class="num"><span class="count" data-to="860">0</span><span class="u">KG</span></div><div class="cap">Downforce</div></div>
+  </div>
+</section>
+
+<!-- ===== CTA ===== -->
+<section id="cta" class="scene">
+  <div class="cta-stage">
+    <canvas id="starfield"></canvas>
+    <div class="cta-rays"></div>
+    <h1 class="cta-head">READY FOR SOMETHING FASTER?</h1>
+    <button class="cta-btn" data-hover><span>RESERVE YOUR MACHINE</span></button>
+  </div>
+</section>
+<footer>VELOCITY PERFORMANCE — CRAFTED IN MOTION · NO 3D · NO MODELS · PURE CHOREOGRAPHY</footer>
+
+<!-- LIBS -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@studio-freight/lenis@1.0.42/dist/lenis.min.js"></script>
+<script>
+/* ============================================================
+   VELOCITY PERFORMANCE — main engine
+   ============================================================ */
+const lerp=(a,b,t)=>a+(b-a)*t;
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const reduce=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/* ---------- PRELOADER ---------- */
+const pre=document.getElementById('preloader');
+const plNum=pre.querySelector('.pl-num'), plBar=pre.querySelector('.pl-bar');
+let p=0;
+const plInt=setInterval(()=>{
+  p+=Math.random()*9+3; if(p>=100){p=100;clearInterval(plInt);finishLoad();}
+  plNum.textContent=Math.floor(p); plBar.style.width=p+'%';
+},90);
+function finishLoad(){
+  gsap.to(pre,{yPercent:-100,duration:1,ease:'power4.inOut',delay:.25,onComplete:()=>{pre.style.display='none';initHero();}});
+}
+
+/* ---------- LENIS SMOOTH SCROLL ---------- */
+let lenis;
+if(!reduce){
+  lenis=new Lenis({duration:1.15,easing:t=>Math.min(1,1.001-Math.pow(2,-10*t)),smoothWheel:true});
+  lenis.on('scroll',()=>ScrollTrigger.update());
+  gsap.ticker.add(t=>lenis.raf(t*1000));
+  gsap.ticker.lagSmoothing(0);
+}
+gsap.registerPlugin(ScrollTrigger);
+
+/* ---------- CURSOR SYSTEM ---------- */
+const dot=document.querySelector('.cursor-dot'),ring=document.querySelector('.cursor-ring'),velEl=document.querySelector('.cursor-vel');
+let mx=innerWidth/2,my=innerHeight/2,rx=mx,ry=my,lastX=mx,lastY=my,mVel=0;
+addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
+function cursorLoop(){
+  rx=lerp(rx,mx,.16);ry=lerp(ry,my,.16);
+  const dx=mx-lastX,dy=my-lastY;mVel=lerp(mVel,Math.min(Math.hypot(dx,dy)*4,260),.1);lastX=mx;lastY=my;
+  dot.style.transform=`translate(${mx}px,${my}px) translate(-50%,-50%)`;
+  ring.style.transform=`translate(${rx}px,${ry}px) translate(-50%,-50%)`;
+  velEl.style.transform=`translate(${rx+44}px,${ry}px) translate(-50%,-50%)`;
+  velEl.style.opacity=mVel>30?.9:0; velEl.textContent=Math.floor(mVel);
+  requestAnimationFrame(cursorLoop);
+}
+cursorLoop();
+document.querySelectorAll('a,button,[data-hover]').forEach(el=>{
+  el.addEventListener('mouseenter',()=>ring.classList.add('hov'));
+  el.addEventListener('mouseleave',()=>ring.classList.remove('hov'));
+});
+
+/* ---------- GLOBAL PARTICLE ENGINE ---------- */
+const pc=document.getElementById('particles'),px=pc.getContext('2d');
+let W,H,parts=[],scrollVel=0;
+function sizeP(){W=pc.width=innerWidth;H=pc.height=innerHeight;}
+sizeP();addEventListener('resize',()=>{sizeP();sizeStar();});
+const N=reduce?40:140;
+for(let i=0;i<N;i++)parts.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.3,vy:(Math.random()-.5)*.3,r:Math.random()*1.8+.3,base:Math.random()*.5+.2});
+function drawParts(){
+  px.clearRect(0,0,W,H);
+  const sv=clamp(Math.abs(scrollVel)*.06,0,9);
+  for(const pt of parts){
+    const ddx=pt.x-mx,ddy=pt.y-my,dist=Math.hypot(ddx,ddy);
+    if(dist<160){const f=(160-dist)/160*1.4;pt.vx+=ddx/dist*f*.4;pt.vy+=ddy/dist*f*.4;}
+    pt.vx*=.94;pt.vy*=.94;
+    pt.x+=pt.vx+sv*.6;pt.y+=pt.vy;
+    if(pt.x>W)pt.x=0;if(pt.x<0)pt.x=W;if(pt.y>H)pt.y=0;if(pt.y<0)pt.y=H;
+    const sp=Math.hypot(pt.vx,pt.vy);
+    px.beginPath();
+    if(sv>1.4){px.strokeStyle=`rgba(255,90,0,${clamp(pt.base+sv*.05,0,.8)})`;px.lineWidth=pt.r;px.moveTo(pt.x,pt.y);px.lineTo(pt.x-(pt.vx+sv*.6)*4,pt.y-pt.vy*4);px.stroke();}
+    else{px.fillStyle=`rgba(199,199,199,${pt.base*(.6+sp)})`;px.arc(pt.x,pt.y,pt.r,0,7);px.fill();}
+  }
+  scrollVel*=.9;
+  requestAnimationFrame(drawParts);
+}
+drawParts();
+if(lenis)lenis.on('scroll',({velocity})=>{scrollVel=velocity*16;});
+
+/* ---------- HERO BUILD ---------- */
+function splitLine(el){
+  const txt=el.dataset.text;el.innerHTML='';
+  [...txt].forEach(c=>{const s=document.createElement('span');s.className='ch';s.textContent=c;el.appendChild(s);});
+  return el.querySelectorAll('.ch');
+}
+function buildSpeedlines(){
+  const box=document.querySelector('.speedlines');
+  for(let i=0;i<22;i++){const l=document.createElement('div');l.className='speedline';l.style.top=(Math.random()*100)+'%';l.style.left=(-30+Math.random()*30)+'%';box.appendChild(l);}
+}
+function initHero(){
+  buildSpeedlines();
+  const lines=document.querySelectorAll('.hero-line');
+  const allCh=[];lines.forEach(l=>splitLine(l).forEach(c=>allCh.push(c)));
+  /* intro reveal — each char different */
+  const tl=gsap.timeline({defaults:{ease:'power4.out'}});
+  allCh.forEach((c,i)=>{
+    const mode=i%3;
+    const from={y:'120%',opacity:0};
+    if(mode===0)from.rotateZ=-25;
+    if(mode===1){from.scale=2.4;from.y='40%';}
+    if(mode===2)from.x=i%2?80:-80;
+    tl.fromTo(c,from,{y:'0%',x:0,rotateZ:0,scale:1,opacity:1,duration:1.1},i*.045);
+  });
+  tl.to('.hero-sub',{opacity:1,duration:1},'-=.4');
+  buildHeroScroll(allCh);
+  buildAll();
+  ScrollTrigger.refresh();
+}
+
+function buildHeroScroll(allCh){
+  const lines=document.querySelectorAll('.hero-line');
+  /* Stage 2 + 3 across 300vh */
+  gsap.timeline({scrollTrigger:{trigger:'#hero',start:'top top',end:'bottom bottom',scrub:1}})
+    .to('.beam.b1',{xPercent:30,yPercent:20,scale:1.4},0)
+    .to('.beam.b2',{xPercent:-25,scale:1.3},0)
+    .to(lines[0],{xPercent:-18,letterSpacing:'.1em'},0)
+    .to(lines[1],{xPercent:14},0)
+    .to('.hero-sub',{opacity:0,y:-40},0)
+    .to('.scroll-cue',{opacity:0},0)
+    /* stage 3 — fragment */
+    .to(allCh,{x:()=>(Math.random()-.5)*innerWidth*1.4,y:()=>(Math.random()-.5)*innerHeight,rotateZ:()=>(Math.random()-.5)*180,opacity:0,stagger:{amount:.4,from:'random'}},.55)
+    .to('.hero-stage',{filter:'blur(8px)'},.6);
+
+  /* speedline accel loop driven by scroll */
+  const slines=document.querySelectorAll('.speedline');
+  ScrollTrigger.create({
+    trigger:'#hero',start:'top top',end:'bottom bottom',scrub:true,
+    onUpdate:self=>{
+      const v=self.progress;
+      slines.forEach((l,i)=>{
+        gsap.set(l,{opacity:clamp(v*1.4,0,.8)});
+      });
+    }
+  });
+  /* continuous speedline animation */
+  slines.forEach((l,i)=>{
+    gsap.to(l,{xPercent:260,duration:gsap.utils.random(.8,2.2),repeat:-1,ease:'none',delay:Math.random()*2});
+  });
+  /* flare sweep */
+  gsap.to('.flare',{opacity:.0,keyframes:[{opacity:.8,duration:.1},{opacity:0,duration:.6}],repeat:-1,repeatDelay:3,rotate:6});
+}
+
+/* ---------- ALL OTHER SCENES ---------- */
+function buildAll(){
+
+  /* MARQUEE infinite */
+  gsap.to('.marquee-inner',{xPercent:-50,duration:18,ease:'none',repeat:-1});
+
+  /* ENGINEERING blueprint draw */
+  document.querySelectorAll('.blueprint-svg .bp').forEach(el=>{
+    const len=el.getTotalLength?el.getTotalLength():1000;
+    el.style.strokeDasharray=len;el.style.strokeDashoffset=len;
+  });
+  gsap.timeline({scrollTrigger:{trigger:'#engineering',start:'top center',end:'bottom center',scrub:1}})
+    .to('.blueprint-svg .bp',{strokeDashoffset:0,stagger:.15,duration:1},0)
+    .to('.blueprint-svg',{rotate:180,scale:1.1},0)
+    .from('.eng-big',{y:120,opacity:0,duration:1},.1)
+    .from('.eng-p',{y:60,opacity:0,duration:1},.25)
+    .from('.eng-tag',{opacity:0},0)
+    .from('.dim-marker',{opacity:0,stagger:.2},.3);
+  gsap.to('.blueprint-grid',{backgroundPositionX:200,scrollTrigger:{trigger:'#engineering',scrub:1,start:'top bottom',end:'bottom top'}});
+
+  /* PRECISION mask reveals */
+  document.querySelectorAll('.mask-clip').forEach(row=>{
+    const inner=row.querySelector('.inner'),bar=row.querySelector('.mask-bar');
+    const tl=gsap.timeline({scrollTrigger:{trigger:row,start:'top 82%'}});
+    if(row.dataset.reveal==='bar'&&bar){
+      tl.set(inner,{y:'0%'})
+        .fromTo(bar,{scaleX:0,transformOrigin:'left'},{scaleX:1,duration:.5,ease:'power3.in'})
+        .set(bar,{transformOrigin:'right'})
+        .to(bar,{scaleX:0,duration:.6,ease:'power3.out'});
+    }else{
+      tl.to(inner,{y:'0%',duration:1.1,ease:'power4.out'});
+    }
+  });
+  gsap.to('.mask-row:nth-child(odd) .mask-text',{xPercent:-8,scrollTrigger:{trigger:'#precision',scrub:1,start:'top bottom',end:'bottom top'}});
+  gsap.to('.mask-row:nth-child(even) .mask-text',{xPercent:8,scrollTrigger:{trigger:'#precision',scrub:1,start:'top bottom',end:'bottom top'}});
+
+  /* PERFORMANCE warp + speed count */
+  const warp=document.querySelector('.warp');
+  for(let i=0;i<60;i++){const l=document.createElement('div');l.className='warpline';
+    const ang=(Math.random()*360);l.style.transform=`rotate(${ang}deg)`;l.style.width='0px';l.dataset.ang=ang;warp.appendChild(l);}
+  const spNum=document.querySelector('.sp-num');
+  gsap.timeline({scrollTrigger:{trigger:'#performance',start:'top top',end:'bottom bottom',scrub:1,
+    onUpdate:self=>{spNum.textContent=String(Math.floor(self.progress*412)).padStart(3,'0');
+      document.querySelector('.vel-hud').textContent=String(Math.floor(self.progress*412)).padStart(3,'0');}}})
+    .to('.warpline',{width:()=>innerWidth*1.2,stagger:{amount:.4,from:'random'}},0)
+    .to('.perf-word',{scale:1.6,letterSpacing:'-.06em',filter:'blur(2px)'},0)
+    .to('.perf-word .x',{rotate:720},0)
+    .fromTo('.speed-readout',{opacity:0,y:60},{opacity:1,y:0},0);
+
+  /* TRACK — rings tunnel + gauges + telemetry */
+  const tunnel=document.querySelector('.tunnel');
+  for(let i=0;i<14;i++){const r=document.createElement('div');r.className='ring';const s=80+i*90;r.style.width=s+'px';r.style.height=s+'px';r.dataset.i=i;tunnel.appendChild(r);}
+  const rings=document.querySelectorAll('.ring');
+  gsap.timeline({scrollTrigger:{trigger:'#track',start:'top top',end:'bottom bottom',scrub:1.2}})
+    .fromTo(rings,{scale:.1,opacity:0},{scale:6,opacity:.0,stagger:.04,ease:'power1.in'},0)
+    .fromTo('.track-title h2',{scale:.6,opacity:0},{scale:1,opacity:1,duration:.3},0)
+    .to('.track-title h2',{scale:2.6,opacity:0,duration:.4},.55)
+    .fromTo('.track-bg',{opacity:.3},{opacity:1},0);
+
+  /* gauges */
+  const C=2*Math.PI*88;
+  document.querySelectorAll('.val-arc').forEach(a=>{a.style.strokeDasharray=C;a.style.strokeDashoffset=C;});
+  const rpmArc=document.querySelector('.gauge-rpm'),gArc=document.querySelector('.gauge-g');
+  const gvR=document.querySelector('.gv-rpm'),gvG=document.querySelector('.gv-g'),tThr=document.querySelector('.t-thr'),tGear=document.querySelector('.t-gear');
+  const gears=['N','1','2','3','4','5','6','7'];
+  ScrollTrigger.create({trigger:'#track',start:'top top',end:'bottom bottom',scrub:.6,
+    onUpdate:self=>{
+      const v=self.progress;
+      const rpm=v*9;rpmArc.style.strokeDashoffset=C*(1-clamp(rpm/9,0,1));gvR.textContent=rpm.toFixed(1);
+      const g=v*3.4;gArc.style.strokeDashoffset=C*(1-clamp(g/3.4,0,1));gvG.textContent=g.toFixed(1);
+      tThr.textContent=String(Math.floor(v*100)).padStart(3,'0');
+      tGear.textContent=gears[clamp(Math.floor(v*8),0,7)];
+    }});
+
+  /* STATS counters + top bar */
+  document.querySelectorAll('.stat').forEach(stat=>{
+    const el=stat.querySelector('.count'),to=parseFloat(el.dataset.to),dec=parseInt(el.dataset.dec||'0');
+    const fmt=v=>dec?v.toFixed(dec):Math.floor(v).toLocaleString();
+    ScrollTrigger.create({trigger:stat,start:'top 82%',once:true,onEnter:()=>{
+      /* top accent bar grows */
+      const bar=document.createElement('div');
+      bar.style.cssText='position:absolute;top:0;left:0;height:3px;background:var(--orange);width:0;transition:width 1.3s var(--ease);box-shadow:0 0 10px var(--orange)';
+      stat.appendChild(bar);requestAnimationFrame(()=>bar.style.width='100%');
+      /* count up, overshoot, settle */
+      const obj={val:0};
+      gsap.to(obj,{val:to*1.07,duration:1.6,ease:'power3.out',
+        onUpdate:()=>el.textContent=fmt(obj.val),
+        onComplete:()=>gsap.to(obj,{val:to,duration:.55,ease:'power2.inOut',onUpdate:()=>el.textContent=fmt(obj.val)})
+      });
+    }});
+  });
+
+  /* CTA head reveal */
+  gsap.fromTo('.cta-head',{scale:.7,opacity:0,filter:'blur(20px)'},{scale:1,opacity:1,filter:'blur(0px)',duration:1.2,ease:'power4.out',
+    scrollTrigger:{trigger:'#cta',start:'top 60%'}});
+  gsap.fromTo('.cta-btn',{y:60,opacity:0},{y:0,opacity:1,duration:1,scrollTrigger:{trigger:'#cta',start:'top 50%'}});
+
+  /* PROGRESS rail */
+  gsap.to('.progress-fill',{width:'100%',ease:'none',scrollTrigger:{trigger:document.body,start:'top top',end:'bottom bottom',scrub:.3}});
+
+  /* magnetic CTA button */
+  const btn=document.querySelector('.cta-btn');
+  btn.addEventListener('mousemove',e=>{const r=btn.getBoundingClientRect();const x=e.clientX-r.left-r.width/2,y=e.clientY-r.top-r.height/2;gsap.to(btn,{x:x*.4,y:y*.4,duration:.4});});
+  btn.addEventListener('mouseleave',()=>gsap.to(btn,{x:0,y:0,duration:.6,ease:'elastic.out(1,.4)'}));
+}
+
+/* ---------- STARFIELD (CTA) ---------- */
+const sf=document.getElementById('starfield'),sx=sf.getContext('2d');
+let SW,SH,stars=[];
+function sizeStar(){if(!sf)return;SW=sf.width=sf.offsetWidth;SH=sf.height=sf.offsetHeight;stars=[];for(let i=0;i<220;i++)stars.push({x:Math.random()*SW,y:Math.random()*SH,z:Math.random()*SW});}
+function drawStar(){
+  if(!SW){requestAnimationFrame(drawStar);return;}
+  sx.fillStyle='rgba(5,5,5,.4)';sx.fillRect(0,0,SW,SH);
+  for(const s of stars){
+    s.z-=2.2;if(s.z<=0)s.z=SW;
+    const k=128/s.z,sx2=(s.x-SW/2)*k+SW/2,sy2=(s.y-SH/2)*k+SH/2;
+    if(sx2<0||sx2>SW||sy2<0||sy2>SH)continue;
+    const size=(1-s.z/SW)*2.4;
+    sx.fillStyle=Math.random()>.985?'rgba(255,90,0,.9)':`rgba(255,255,255,${1-s.z/SW})`;
+    sx.fillRect(sx2,sy2,size,size);
+  }
+  requestAnimationFrame(drawStar);
+}
+sizeStar();drawStar();
+</script>
+</body>
+</html>
